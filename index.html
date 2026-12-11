@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>تسلیت</title>
+<meta name="claude:search" content="A dark, three-dimensional Persian condolence page. A lighter flame lights a candle, a white flower blooms behind it, a condolence message is typed slowly, and a sad ambient melody plays. Similar to a digital memorial or tribute card.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;500&display=swap">
+<style>
+:root{--bg:#000;--fg:#e9e4da;--dim:#8d877b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);overflow:hidden;font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#text{position:fixed;left:0;right:0;bottom:calc(8vh + env(safe-area-inset-bottom,0px));text-align:center;padding:0 24px;font-size:clamp(20px,3.6vw,34px);line-height:2;font-weight:300;text-shadow:0 0 18px rgba(255,190,110,.35);min-height:4em}
+#sub{display:block;font-size:.6em;color:var(--dim);margin-top:.4em;opacity:0;transition:opacity 3s}
+#intro{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;cursor:pointer;z-index:5;transition:opacity 2s;text-align:center;padding:24px}
+#intro h1{font-weight:300;font-size:clamp(26px,5vw,44px);margin:0}
+#intro p{color:var(--dim);margin:0;animation:p 2.4s infinite}
+@keyframes p{50%{opacity:.3}}
+#mute{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:14px;z-index:6;background:none;border:1px solid #333;color:var(--dim);border-radius:20px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;opacity:0}
+</style>
+</head>
+<body>
+<div id="intro"><h1>تسلیت عرض می‌کنیم</h1><p>برای ادامه لمس کنید</p></div>
+<button id="mute">قطع صدا</button>
+<div id="text"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const MSG="خانم صفری، درگذشت مادر گرامی‌تان را تسلیت می‌گوییم.";
+const SUB="روحشان شاد و یادشان گرامی باد";
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x000000);S.fog=new THREE.Fog(0,8,18);
+const C=new THREE.PerspectiveCamera(45,1,.1,50);
+function fit(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.position.set(0,1.9,innerWidth<innerHeight?10.5:7.2);C.lookAt(0,1.7,0);C.updateProjectionMatrix()}
+addEventListener("resize",fit);fit();
+S.add(new THREE.AmbientLight(0x303050,.35));
+const fl=new THREE.PointLight(0xffa550,0,14,2);fl.position.set(0,1.9,.4);S.add(fl);
+// floor
+// ground: round stone platform with rim and grass
+const sc=document.createElement("canvas");sc.width=sc.height=256;const sx=sc.getContext("2d");sx.fillStyle="#17171a";sx.fillRect(0,0,256,256);
+for(let i=0;i<2600;i++){const v=14+Math.random()*26|0;sx.fillStyle=`rgb(${v},${v},${v+3})`;sx.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*5,2+Math.random()*5)}
+sx.strokeStyle="#0a0a0c";sx.lineWidth=2;for(let i=0;i<=256;i+=64){sx.beginPath();sx.moveTo(i,0);sx.lineTo(i,256);sx.moveTo(0,i);sx.lineTo(256,i);sx.stroke()}
+const stx=new THREE.CanvasTexture(sc);stx.wrapS=stx.wrapT=THREE.RepeatWrapping;stx.repeat.set(4,4);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(16,64),new THREE.MeshStandardMaterial({color:0x050506,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.45;S.add(ground);
+const plat=new THREE.Mesh(new THREE.CylinderGeometry(8.2,8.5,.45,72),new THREE.MeshStandardMaterial({map:stx,color:0xbbbbc0,roughness:.75,metalness:.15}));
+plat.position.y=-.225;S.add(plat);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(8.2,.12,10,96),new THREE.MeshStandardMaterial({color:0x3a3a40,roughness:.5,metalness:.4}));
+rim.rotation.x=Math.PI/2;S.add(rim);
+const GN=2200,grass=new THREE.InstancedMesh(new THREE.ConeGeometry(.03,1,4).translate(0,.5,0),new THREE.MeshStandardMaterial({color:0x1f4326,roughness:.9}),GN);
+const dm=new THREE.Object3D();
+for(let i=0;i<GN;i++){let a=Math.random()*6.283,r=1.5+Math.sqrt(Math.random())*6.4;dm.position.set(Math.cos(a)*r,0,Math.sin(a)*r-.5);const h=.12+Math.random()*.22;dm.scale.set(1,h,1);dm.rotation.set((Math.random()-.5)*.4,Math.random()*6,(Math.random()-.5)*.4);dm.updateMatrix();grass.setMatrixAt(i,dm.matrix)}
+S.add(grass);
+// glow texture
+function glowTex(){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
+const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,"rgba(255,250,220,1)");g.addColorStop(.25,"rgba(255,190,90,.8)");g.addColorStop(.6,"rgba(255,110,20,.25)");g.addColorStop(1,"rgba(255,80,0,0)");
+x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const GT=glowTex();
+function flame(w,h){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.set(w,h,1);return s}
+// candle
+const candle=new THREE.Group();S.add(candle);
+const wax=new THREE.Mesh(new THREE.CylinderGeometry(.36,.4,2.2,40),new THREE.MeshStandardMaterial({color:0xf0e6d0,roughness:.6,emissive:0x000000}));
+wax.position.y=1.1;candle.add(wax);
+const wick=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.22,8),new THREE.MeshStandardMaterial({color:0x111111}));
+wick.position.y=2.3;candle.add(wick);
+const cf=flame(.9,1.5);cf.position.set(0,2.62,0);cf.material.opacity=0;candle.add(cf);
+const cfCore=flame(.35,.8);cfCore.position.set(0,2.52,0);cfCore.material.opacity=0;candle.add(cfCore);
+const plate=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.08,48),new THREE.MeshStandardMaterial({color:0x2a2a2e,metalness:.8,roughness:.3}));
+plate.position.y=.04;candle.add(plate);
+// lighter
+const lt=new THREE.Group();
+const body=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.22),new THREE.MeshStandardMaterial({color:0x777a80,metalness:.9,roughness:.25}));
+lt.add(body);
+const head=new THREE.Mesh(new THREE.BoxGeometry(.5,.28,.2),new THREE.MeshStandardMaterial({color:0xb9bcc2,metalness:1,roughness:.2}));
+head.position.y=.69;lt.add(head);
+const lf=flame(.5,.9);lf.position.set(0,1.15,0);lf.material.opacity=0;lt.add(lf);
+lt.position.set(3.4,1.2,1.1);lt.rotation.z=.25;S.add(lt);
+// flower (behind candle)
+const flower=new THREE.Group();flower.position.set(0,0,-3.6);S.add(flower);
+const stem=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,3.2,10),new THREE.MeshStandardMaterial({color:0x2f5a34,roughness:.7}));
+stem.position.y=1.6;flower.add(stem);
+const bloom=new THREE.Group();bloom.position.y=3.3;flower.add(bloom);
+const PG=new THREE.SphereGeometry(1,8,6);
+const pms=[0xf6f1e6,0xefe6c4,0xe6d58a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.55,emissive:0x1a1508}));
+// chrysanthemum: many thin strap petals in rings; each has yaw group > tilt group so it can open
+const rings=[[30,.9,1.45,0,0],[26,.8,1.25,.04,0],[22,.7,1.05,.08,1],[18,.6,.85,.12,1],[14,.5,.62,.16,2],[10,.38,.4,.2,2],[6,.28,.2,.24,2]];
+rings.forEach(([n,l,tilt,y,mi],ri)=>{for(let i=0;i<n;i++){const o=new THREE.Group();o.rotation.y=i*Math.PI*2/n+ri*.4;o.position.y=y;o.userData.open=tilt*(.9+Math.random()*.2);
+const t=new THREE.Group();const m=new THREE.Mesh(PG,pms[mi]);m.scale.set(.05,l,.012);m.position.y=l;t.add(m);t.rotation.z=.04;o.add(t);bloom.add(o)}});
+const calyx=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),stem.material);calyx.scale.y=.7;bloom.add(calyx);
+function openBloom(root,o){root.children[1].children.forEach(p=>{if(p.userData.open!==undefined)p.children[0].rotation.z=.04+p.userData.open*o})}
+const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),stem.material);leaf.scale.set(.5,.12,.2);leaf.position.set(.45,1.0,0);leaf.rotation.z=.5;flower.add(leaf);
+flower.scale.set(.001,.001,.001);
+const sides=[[-3.2,-2.8,.75],[3.3,-3,.85],[-1.7,-5,.9],[1.9,-5.2,1],[-5,-4,.7],[5.2,-4.4,.8]].map(([x,z,k])=>{const c=flower.clone();c.position.set(x,0,z);c.rotation.y=Math.random()*6;c.userData.k=k;S.add(c);return c});
+const minis=[[-2.3,.8,1.1],[2.4,.9,1.3],[-3.9,-.4,.9],[4,-.3,1],[-1.3,1.6,.7],[1.4,1.7,.8]].map(([x,z,h])=>{const g=new THREE.Group();g.position.set(x,0,z);
+const w=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,h,24),wax.material.clone());w.position.y=h/2;g.add(w);
+const f=flame(.45,.75);f.position.y=h+.28;f.material.opacity=0;g.add(f);const p=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.05,24),plate.material);p.position.y=.025;g.add(p);S.add(g);return {g,f,o:Math.random()*6}});
+const PN=70,pet=new THREE.BufferGeometry(),pa=new Float32Array(PN*3);
+for(let i=0;i<PN;i++){pa[i*3]=(Math.random()-.5)*10;pa[i*3+1]=Math.random()*7;pa[i*3+2]=(Math.random()-.5)*7-1}
+pet.setAttribute("position",new THREE.BufferAttribute(pa,3));
+const petals=new THREE.Points(pet,new THREE.PointsMaterial({color:0xf4eee8,size:.09,transparent:true,opacity:0}));S.add(petals);
+const halo=flame(7,7);halo.position.set(0,2,-.3);halo.material.opacity=0;S.add(halo);
+// dust
+const N=140,pg=new THREE.BufferGeometry(),pp=new Float32Array(N*3);
+for(let i=0;i<N;i++){pp[i*3]=(Math.random()-.5)*14;pp[i*3+1]=Math.random()*7;pp[i*3+2]=(Math.random()-.5)*10}
+pg.setAttribute("position",new THREE.BufferAttribute(pp,3));
+const dust=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffd9a0,size:.03,transparent:true,opacity:.35}));S.add(dust);
+// timeline
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,cl=(a,b,t)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
+let T0=null,lit=0;
+function frame(now){
+requestAnimationFrame(frame);
+const f=now*.001;
+if(T0!==null){const t=(now-T0)/1000;
+ // lighter arrives 1-4s, flick at 4.2, ignite 5.5, leaves 7-9.5
+ const inn=ease(cl(1,4,t)),out=ease(cl(7,9.5,t));
+ lt.position.x=3.4-inn*3.3+out*3.4;lt.position.y=1.2+inn*.95;lt.position.z=1.1;
+ lt.rotation.z=.25-inn*.25;
+ const lfOn=t>4.2&&t<8.6?1:0;lf.material.opacity+=(lfOn-lf.material.opacity)*.15;
+ lf.scale.set(.5+Math.sin(f*30)*.04,.9+Math.sin(f*23)*.1,1);
+ const ig=ease(cl(5.6,7.5,t));lit=ig;
+ cf.material.opacity=ig;cfCore.material.opacity=ig;
+ const fk=1+Math.sin(f*17)*.06+Math.sin(f*29)*.04;
+ cf.scale.set(.9*fk*ig+.01,1.5*fk*ig+.01,1);cfCore.scale.set(.35*ig+.01,.8*fk*ig+.01,1);
+ fl.intensity=ig*(1.6+Math.sin(f*13)*.25+Math.sin(f*7)*.2);
+ wax.material.emissive.setRGB(.22*ig,.12*ig,.04*ig);
+ // flower grows 9-15s
+ const g=ease(cl(9,15,t));flower.scale.setScalar(.001+g*1.35);openBloom(flower,ease(cl(14,23,t)));
+ sides.forEach((c,i)=>{const gg=ease(cl(12+i*.7,18+i*.7,t));c.scale.setScalar(.001+gg*c.userData.k);c.children[1].rotation.y=f*.1+i;openBloom(c,ease(cl(17+i*.7,26+i*.7,t)))});
+ minis.forEach((m,i)=>{const a=ease(cl(8.5+i*.6,11+i*.6,t));m.f.material.opacity=a;const k=1+Math.sin(f*15+m.o)*.08;m.f.scale.set(.45*k*a+.01,.75*k*a+.01,1)});
+ halo.material.opacity=ig*.22;
+ petals.material.opacity=ease(cl(13,18,t))*.8;
+ const pa2=pet.attributes.position.array;for(let i=0;i<PN;i++){pa2[i*3+1]-=.006+(i%5)*.0015;pa2[i*3]+=Math.sin(f+i)*.003;if(pa2[i*3+1]<0)pa2[i*3+1]=7}pet.attributes.position.needsUpdate=true;
+ bloom.rotation.y=f*.12;
+ flower.rotation.z=Math.sin(f*.6)*.012;
+ if(t>11&&!typing){typing=true;typeIt()}
+ const camP=ease(cl(0,18,t));C.position.z=(innerWidth<innerHeight?10.5:7.2)-camP*.8;C.lookAt(0,1.7+camP*.3,0);
+}
+dust.rotation.y=f*.02;
+R.render(S,C);
+}
+requestAnimationFrame(frame);
+let typing=false;
+function typeIt(){const el=document.getElementById("text");el.innerHTML='<span id="m"></span><span id="sub">'+SUB+'</span>';
+let i=0;const m=document.getElementById("m");
+(function step(){i++;m.textContent=MSG.slice(0,i);if(i<MSG.length)setTimeout(step,150+Math.random()*90);else document.getElementById("sub").style.opacity=1})()}
+// sad music (Web Audio)
+let ac,master,muted=false;
+function startMusic(){
+ac=new (window.AudioContext||window.webkitAudioContext)();
+master=ac.createGain();master.gain.value=0;master.gain.linearRampToValueAtTime(.55,ac.currentTime+6);
+const len=ac.sampleRate*4,buf=ac.createBuffer(2,len,ac.sampleRate);
+for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8)}
+const cv=ac.createConvolver();cv.buffer=buf;const wet=ac.createGain();wet.gain.value=.7;
+master.connect(ac.destination);master.connect(cv);cv.connect(wet);wet.connect(ac.destination);
+function tone(fr,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=fr;
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.08);g.gain.exponentialRampToValueAtTime(.0005,t+d);
+o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.1)}
+const mel=[587.3,523.3,440,466.2,440,392,349.2,329.6,293.7,349.2,440,392,349.2,329.6,277.2,293.7];
+const bass=[[73.4,110,146.8],[58.3,116.5,146.8],[98,146.8,196],[55,110,138.6]];
+let n=0,next=ac.currentTime+.5;
+function sched(){while(next<ac.currentTime+4){
+ const k=n%16;
+ tone(mel[k],next,4.5,"sine",.2);tone(mel[k]*2,next,2.5,"sine",.06);tone(mel[k]*3,next,1.2,"sine",.025);tone(mel[k]*.5,next,3,"triangle",.05);
+ if(k%4===0){bass[k/4].forEach((b,j)=>tone(b,next,9,"sine",.1-j*.02))}
+ next+=2.9;n++}}
+sched();setInterval(sched,1000);
+}
+const mb=document.getElementById("mute");
+mb.onclick=()=>{muted=!muted;master.gain.cancelScheduledValues(ac.currentTime);master.gain.value=muted?0:.55;mb.textContent=muted?"پخش صدا":"قطع صدا"};
+document.getElementById("intro").onclick=function(){
+try{startMusic()}catch(e){}
+this.style.opacity=0;setTimeout(()=>this.remove(),2000);
+mb.style.opacity=1;T0=performance.now();
+};
+</script>
+</body>
+</html>
